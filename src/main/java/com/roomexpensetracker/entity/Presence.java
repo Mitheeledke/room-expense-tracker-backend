@@ -24,4 +24,39 @@ public class Presence {
 	
 	private LocalDate absentFrom;
 	private LocalDate absentTo;
+	
+	//getters and setter
+	public long getPresenceId() {
+		return presenceId;
+	}
+	public void setPresenceId(long presenceId) {
+		this.presenceId = presenceId;
+	}
+	public User getUser() {
+		return user;
+	}
+	public void setUser(User user) {
+		this.user = user;
+	}
+	public Month getMonth() {
+		return month;
+	}
+	public void setMonth(Month month) {
+		this.month = month;
+	}
+	public LocalDate getAbsentFrom() {
+		return absentFrom;
+	}
+	public void setAbsentFrom(LocalDate absentFrom) {
+		this.absentFrom = absentFrom;
+	}
+	public LocalDate getAbsentTo() {
+		return absentTo;
+	}
+	public void setAbsentTo(LocalDate absentTo) {
+		this.absentTo = absentTo;
+	}
+	
+	
+	
 }
