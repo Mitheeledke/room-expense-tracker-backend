@@ -1,7 +1,13 @@
 package com.roomexpensetracker.repository;
 
+import java.util.Optional;
+
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
 
 import com.roomexpensetracker.entity.Month;
 
-public interface MonthRepository extends JpaRepository<Month, Long> {}
+@Repository
+public interface MonthRepository extends JpaRepository<Month, Long> {
+	Optional<Month> findByMonthAndYear(int month, int year);
+}

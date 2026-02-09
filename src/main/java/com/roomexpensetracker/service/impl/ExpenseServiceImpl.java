@@ -1,6 +1,8 @@
 package com.roomexpensetracker.service.impl;
 
 
+import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -34,21 +36,42 @@ public class ExpenseServiceImpl implements ExpenseService {
 
         User user = userRepo.findById(dto.getPaidByUserId())
                 .orElseThrow(() -> new RuntimeException("User not found"));
+        
+        LocalDate expenseDate = dto.getExpenseDate();
+        
+        if (expenseDate.isAfter(LocalDate.now())) {
+            throw new RuntimeException("Future expenses are not allowed");
+        }
 
-        Month month = monthRepo.findById(dto.getMonthId())
-                .orElseThrow(() -> new RuntimeException("Month not found"));
+        int monthValue = expenseDate.getMonthValue();
+        int yearValue = expenseDate.getYear();
+
+        Month month = monthRepo
+                .findByMonthAndYear(monthValue, yearValue)
+                .orElseGet(() -> {
+                    Month newMonth = new Month();
+                    newMonth.setMonth(monthValue);
+                    newMonth.setYear(yearValue);
+                    return monthRepo.save(newMonth);
+                });
+        if (month.isIsclosed()) {
+            throw new RuntimeException("Cannot add expense to a closed month");
+        }
 
         Expense expense = ExpenseMapper.toEntity(dto, user, month);
         expenseRepo.save(expense);
 
         return ExpenseMapper.toDTO(expense);
     }
-    @Override
-    public List<ExpenseResponseDTO> getExpensesByMonth(Long monthId) {
 
-    	return expenseRepo.findByMonthMonthId(monthId)
-                .stream()
-                .map(ExpenseMapper::toDTO)
-                .toList();
-    }
+	@Override
+	public List<ExpenseResponseDTO> getExpensesByMonth(LocalDate date) {
+		Month month = monthRepo.findByMonthAndYear(date.getMonthValue(), date.getYear())
+	            .orElseThrow(() -> new RuntimeException("Month record not initialized"));
+
+	    return expenseRepo.findByMonthMonthId(month.getMonthId())
+	            .stream()
+	            .map(ExpenseMapper::toDTO)
+	            .toList();
+	}
 }

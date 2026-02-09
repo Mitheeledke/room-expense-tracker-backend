@@ -2,20 +2,21 @@ package com.roomexpensetracker.controller;
 
 import com.roomexpensetracker.dto.*;
 import com.roomexpensetracker.service.ExpenseService;
+
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @RestController
 @RequestMapping("/api/expenses")
 @CrossOrigin
 public class ExpenseController {
-
-    private final ExpenseService expenseService;
-
-    public ExpenseController(ExpenseService expenseService) {
-        this.expenseService = expenseService;
-    }
+	
+	
+	@Autowired
+    ExpenseService expenseService;
 
     @PostMapping
     public ExpenseResponseDTO addExpense(
@@ -24,10 +25,10 @@ public class ExpenseController {
         return expenseService.addExpense(dto);
     }
 
-    @GetMapping("/month/{monthId}")
+    @GetMapping("/month")
     public List<ExpenseResponseDTO> getExpensesByMonth(
-            @PathVariable Long monthId
+    		@RequestParam LocalDate date
     ) {
-        return expenseService.getExpensesByMonth(monthId);
+        return expenseService.getExpensesByMonth(date);
     }
 }
