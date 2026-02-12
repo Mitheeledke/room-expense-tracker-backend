@@ -2,7 +2,6 @@ package com.roomexpensetracker.service.impl;
 
 import java.time.LocalDate;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.roomexpensetracker.dto.MonthResponseDTO;
@@ -43,18 +42,7 @@ public class MonthServiceImpl implements MonthService{
 	
 	@Override
 	public void closeMonth(LocalDate date) {
-		int monthVal = date.getMonthValue();
-		int yearVal = date.getYear();
-		Month month = monthRepo.findByMonthAndYear(monthVal, yearVal)
-				.orElseThrow(() ->  new RuntimeException("Month not found..!"));
-		if(month.isIsclosed()) throw new RuntimeException("Month already Closed..!");
-		
-		if(!settlementService.persistSettlement(date)) {
-			throw new RuntimeException("Failed to save in Data base...!");
-		}
-		
-		month.setIsclosed(true);
-		monthRepo.save(month);
+		settlementService.persistSettlementAndCloseMonth(date);
 	}
 	
 }

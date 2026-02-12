@@ -11,7 +11,8 @@ import com.roomexpensetracker.dto.SettlementResponseDTO;
 public interface SettlementService {
 	
 	List<SettlementResponseDTO> calculateSettlement(LocalDate date);
+
+	void persistSettlementAndCloseMonth(LocalDate date);
 	
-	boolean persistSettlement(LocalDate date);
 
 }

@@ -18,6 +18,7 @@ import com.roomexpensetracker.entity.Month;
 import com.roomexpensetracker.entity.Presence;
 import com.roomexpensetracker.entity.Settlement;
 import com.roomexpensetracker.entity.User;
+import com.roomexpensetracker.mapper.SettlementMapper;
 import com.roomexpensetracker.repository.ExpenseRepository;
 import com.roomexpensetracker.repository.MonthRepository;
 import com.roomexpensetracker.repository.PresenceRepository;
@@ -34,7 +35,7 @@ public class SettlementServiceImpl implements SettlementService {
 	private final PresenceRepository presenceRepo;
 	private final MonthRepository monthRepo;
 	private final SettlementRepository settlementRepo;
-	private BigDecimal fixedSharePerUser;
+	
 	
 	SettlementServiceImpl(
 			UserRepository userRepo,
@@ -52,6 +53,16 @@ public class SettlementServiceImpl implements SettlementService {
 
 	@Override
 	public List<SettlementResponseDTO> calculateSettlement(LocalDate date) {
+		List<SettlementResponseDTO> res = new ArrayList<>();
+		List<Settlement> settlements = calculate(date);
+		for(Settlement s: settlements) {
+			SettlementResponseDTO dto = SettlementMapper.toDTO(s);
+			res.add(dto);
+		}
+		return res;
+	}
+		
+	public List<Settlement> calculate(LocalDate date){
 		
 		Month month = monthRepo.findByMonthAndYear(date.getMonthValue(), date.getYear())
 				.orElseThrow(() -> new RuntimeException("NO Month Found..!"));
@@ -61,6 +72,7 @@ public class SettlementServiceImpl implements SettlementService {
 		List<User> users = userRepo.findAll();
 		List<Expense> expensesOfMonth = expenseRepo.findByMonthMonthId(month.getMonthId());
 		List<Presence> presences = presenceRepo.findByMonth(month);
+		
 		
 		int daysInMonth = YearMonth.of(date.getYear(), date.getMonth()).lengthOfMonth();
 		
@@ -83,8 +95,8 @@ public class SettlementServiceImpl implements SettlementService {
 		Map<Long, Integer> absentDaysPerUser = new HashMap<>();
 		
 		for(Presence ab : presences) {
-			long userId = ab.getPresenceId();
-			int days = (int) (ab.getAbsentTo().toEpochDay() - ab.getAbsentFrom().toEpochDay());
+			long userId = ab.getUser().getId();
+			int days = (int) (ab.getAbsentTo().toEpochDay() - ab.getAbsentFrom().toEpochDay()+1);
 			absentDaysPerUser.merge(userId, days, Integer::sum);
 		}
 		
@@ -100,9 +112,9 @@ public class SettlementServiceImpl implements SettlementService {
 		if(users.size() == 0) throw new RuntimeException("there are No users..!");
 		
 		
-		fixedSharePerUser = fixedTotal.divide(BigDecimal.valueOf(users.size()), 2, RoundingMode.HALF_UP);
+		BigDecimal fixedSharePerUser = fixedTotal.divide(BigDecimal.valueOf(users.size()), 2, RoundingMode.HALF_UP);
 		
-		List<SettlementResponseDTO> settlements = new ArrayList<>();
+		List<Settlement> settlements = new ArrayList<>();
 		
 		for(User u: users) {
 			BigDecimal variableSharePerUser = BigDecimal.ZERO;
@@ -121,48 +133,43 @@ public class SettlementServiceImpl implements SettlementService {
 			BigDecimal totalShare = fixedSharePerUser.add(variableSharePerUser);
 			BigDecimal netBalance = paidAmountByUser.subtract(totalShare);
 			
-			SettlementResponseDTO dto = new SettlementResponseDTO();
-			dto.setFixedShare(fixedSharePerUser);
-			dto.setNetBalance(netBalance);
-			dto.setPaidAmount(paidAmountByUser);
-			dto.setTotalShare(totalShare);
-			dto.setUserName(u.getName());
-			dto.setVariableAmount(variableTotal);
+			Settlement s = new Settlement();
+			s.setFixedShare(fixedSharePerUser);
+			s.setMonth(month);
+			s.setNetBalance(netBalance);
+			s.setPaidAmount(paidAmountByUser);
+			s.setTotalShare(totalShare);
+			s.setUser(u);
+			s.setVariableShare(variableSharePerUser);
 			
-			settlements.add(dto);
+			settlements.add(s);
 		}
 		
 		return settlements;
 		
 	}
+	
+	
 
 	@Override
-	public boolean persistSettlement(LocalDate date) {
+	public void persistSettlementAndCloseMonth(LocalDate date) {
 		// TODO Auto-generated method stub
 		
-		List<SettlementResponseDTO> settlementData = calculateSettlement(date);
+		List<Settlement> settlementData = calculate(date);
 		
 		Month month = monthRepo.findByMonthAndYear(date.getMonthValue(),date.getYear())
 				.orElseThrow(() -> new RuntimeException("No month Found..!"));
+		
 		settlementRepo.deleteByMonth(month);
 		
-		for(SettlementResponseDTO dto: settlementData) {
-			User user = userRepo.findByName(dto.getUserName())
-					.orElseThrow(() -> new RuntimeException("No User Found for this specific DTO in settlement Service"));
+		for(Settlement s: settlementData) {
 			
-			Settlement set = new Settlement();
-			set.setUser(user);
-			set.setFixedShare(dto.getFixedShare());
-			set.setMonth(month);
-			set.setNetBalance(dto.getNetBalance());
-			set.setPaidAmount(dto.getPaidAmount());
-			set.setTotalShare(dto.getTotalShare());
-			set.setVariableShare(dto.getVariableAmount());
 			
-			settlementRepo.save(set);
+			settlementRepo.save(s);
 		}
 		
-		return true;
+		month.setIsclosed(true);
+		monthRepo.save(month);
 	}
 
 }
