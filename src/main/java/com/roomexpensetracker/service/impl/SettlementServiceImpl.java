@@ -10,7 +10,9 @@ import java.util.List;
 import java.util.Map;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import com.roomexpensetracker.config.SecurityUtil;
 import com.roomexpensetracker.dto.SettlementResponseDTO;
 import com.roomexpensetracker.entity.Expense;
 import com.roomexpensetracker.entity.ExpenseType;
@@ -30,28 +32,32 @@ import com.roomexpensetracker.service.SettlementService;
 @Service
 public class SettlementServiceImpl implements SettlementService {
 	
-	private final UserRepository userRepo;
+	private final SecurityUtil secUtil;
 	private final ExpenseRepository expenseRepo;
 	private final PresenceRepository presenceRepo;
 	private final MonthRepository monthRepo;
 	private final SettlementRepository settlementRepo;
+//	private final UserRepository userRepo;
 	
 	
 	SettlementServiceImpl(
-			UserRepository userRepo,
+			SecurityUtil secUtil,
 			ExpenseRepository expenseRepo,
 			PresenceRepository presenceRepo,
 			MonthRepository monthRepo,
 			SettlementRepository settlementRepo
+//			UserRepository userRepo
 			){
-		this.userRepo = userRepo;
+		this.secUtil = secUtil;
 		this.expenseRepo = expenseRepo;
 		this.presenceRepo = presenceRepo;
 		this.monthRepo = monthRepo;
 		this.settlementRepo = settlementRepo;
+//		this.userRepo = userRepo;
 	}
 
 	@Override
+	@Transactional
 	public List<SettlementResponseDTO> calculateSettlement(LocalDate date) {
 		List<SettlementResponseDTO> res = new ArrayList<>();
 		List<Settlement> settlements = calculate(date);
@@ -64,12 +70,15 @@ public class SettlementServiceImpl implements SettlementService {
 		
 	public List<Settlement> calculate(LocalDate date){
 		
-		Month month = monthRepo.findByMonthAndYear(date.getMonthValue(), date.getYear())
+		User user = secUtil.getCurUser();
+		
+		Month month = monthRepo.findByMonthAndYearAndRoom(date.getMonthValue(),
+				date.getYear(), user.getRoom())
 				.orElseThrow(() -> new RuntimeException("NO Month Found..!"));
 		
 		if(month.isIsclosed()) throw new RuntimeException("Month has closed");
 		
-		List<User> users = userRepo.findAll();
+		List<User> users = user.getRoom().getUsers();
 		List<Expense> expensesOfMonth = expenseRepo.findByMonthMonthId(month.getMonthId());
 		List<Presence> presences = presenceRepo.findByMonth(month);
 		
@@ -89,23 +98,23 @@ public class SettlementServiceImpl implements SettlementService {
 				variableTotal = variableTotal.add(ex.getAmount());
 			}
 			
-			totalPaidPerUser.merge(ex.getPaidBy().getId(), ex.getAmount(), BigDecimal::add);
+			totalPaidPerUser.merge(ex.getPaidBy().getUserId(), ex.getAmount(), BigDecimal::add);
 		}
 		
 		Map<Long, Integer> absentDaysPerUser = new HashMap<>();
 		
 		for(Presence ab : presences) {
-			long userId = ab.getUser().getId();
+			long userId1 = ab.getUser().getUserId();
 			int days = (int) (ab.getAbsentTo().toEpochDay() - ab.getAbsentFrom().toEpochDay()+1);
-			absentDaysPerUser.merge(userId, days, Integer::sum);
+			absentDaysPerUser.merge(userId1, days, Integer::sum);
 		}
 		
 		int totalPresenceDays= 0;
 		
 		Map<Long, Integer> userPresentDays = new HashMap<>();
 		for(User u: users) {
-			int totalAbsences = absentDaysPerUser.getOrDefault(u.getId(), 0);
-			userPresentDays.put(u.getId(), daysInMonth - totalAbsences);
+			int totalAbsences = absentDaysPerUser.getOrDefault(u.getUserId(), 0);
+			userPresentDays.put(u.getUserId(), daysInMonth - totalAbsences);
 			totalPresenceDays += daysInMonth - totalAbsences;
 		}
 		
@@ -119,11 +128,11 @@ public class SettlementServiceImpl implements SettlementService {
 		for(User u: users) {
 			BigDecimal variableSharePerUser = BigDecimal.ZERO;
 			
-			BigDecimal paidAmountByUser = totalPaidPerUser.getOrDefault(u.getId(), BigDecimal.ZERO);
+			BigDecimal paidAmountByUser = totalPaidPerUser.getOrDefault(u.getUserId(), BigDecimal.ZERO);
 			
 			
 			if(totalPresenceDays >0) {
-				int userDays = userPresentDays.getOrDefault(u.getId(),0);
+				int userDays = userPresentDays.getOrDefault(u.getUserId(),0);
 				variableSharePerUser = variableTotal.
 						multiply(BigDecimal.valueOf(userDays))
 						.divide(BigDecimal.valueOf(totalPresenceDays), 2, RoundingMode.HALF_UP);
@@ -152,13 +161,17 @@ public class SettlementServiceImpl implements SettlementService {
 	
 
 	@Override
+	@Transactional
 	public void persistSettlementAndCloseMonth(LocalDate date) {
 		// TODO Auto-generated method stub
 		
-		List<Settlement> settlementData = calculate(date);
-		
-		Month month = monthRepo.findByMonthAndYear(date.getMonthValue(),date.getYear())
+		User user = secUtil.getCurUser();
+				
+		Month month = monthRepo.findByMonthAndYearAndRoom(date.getMonthValue(),date.getYear(),
+				 user.getRoom())
 				.orElseThrow(() -> new RuntimeException("No month Found..!"));
+		
+		List<Settlement> settlementData = calculate(date);
 		
 		settlementRepo.deleteByMonth(month);
 		

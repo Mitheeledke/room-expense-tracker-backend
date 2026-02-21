@@ -9,6 +9,8 @@ import lombok.Setter;
 
 @Entity
 @Table(name="expenses")
+@Getter
+@Setter
 public class Expense {
 	
 	@Id
@@ -29,66 +31,67 @@ public class Expense {
 	private User paidBy;
 	
 	@ManyToOne
+	@JoinColumn(name = "month_id")
 	private Month month;
 	
 	
 
-	public long getExpenseId() {
-		return expenseId;
-	}
-
-	public void setExpenseId(long expenseId) {
-		this.expenseId = expenseId;
-	}
-
-	public BigDecimal getAmount() {
-		return amount;
-	}
-
-	public void setAmount(BigDecimal amount) {
-		this.amount = amount;
-	}
-
-	public ExpenseType getType() {
-		return type;
-	}
-
-	public void setType(ExpenseType type) {
-		this.type = type;
-	}
-
-	public String getCategory() {
-		return category;
-	}
-
-	public void setCategory(String category) {
-		this.category = category;
-	}
-
-	public LocalDate getExpenseDate() {
-		return expenseDate;
-	}
-
-	public void setExpenseDate(LocalDate expenseDate) {
-		this.expenseDate = expenseDate;
-	}
-
-	public User getPaidBy() {
-		return paidBy;
-	}
-
-	public void setPaidBy(User paidBy) {
-		this.paidBy = paidBy;
-	}
-
-	public Month getMonth() {
-		return month;
-	}
-
-	public void setMonth(Month month) {
-		this.month = month;
-	}
-	
+//	public long getExpenseId() {
+//		return expenseId;
+//	}
+//
+//	public void setExpenseId(long expenseId) {
+//		this.expenseId = expenseId;
+//	}
+//
+//	public BigDecimal getAmount() {
+//		return amount;
+//	}
+//
+//	public void setAmount(BigDecimal amount) {
+//		this.amount = amount;
+//	}
+//
+//	public ExpenseType getType() {
+//		return type;
+//	}
+//
+//	public void setType(ExpenseType type) {
+//		this.type = type;
+//	}
+//
+//	public String getCategory() {
+//		return category;
+//	}
+//
+//	public void setCategory(String category) {
+//		this.category = category;
+//	}
+//
+//	public LocalDate getExpenseDate() {
+//		return expenseDate;
+//	}
+//
+//	public void setExpenseDate(LocalDate expenseDate) {
+//		this.expenseDate = expenseDate;
+//	}
+//
+//	public User getPaidBy() {
+//		return paidBy;
+//	}
+//
+//	public void setPaidBy(User paidBy) {
+//		this.paidBy = paidBy;
+//	}
+//
+//	public Month getMonth() {
+//		return month;
+//	}
+//
+//	public void setMonth(Month month) {
+//		this.month = month;
+//	}
+//	
 	
 
 }

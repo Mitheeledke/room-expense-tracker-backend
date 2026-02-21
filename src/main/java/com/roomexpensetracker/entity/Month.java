@@ -3,7 +3,8 @@ package com.roomexpensetracker.entity;
 import jakarta.persistence.*;
 
 @Entity
-@Table(name="months", uniqueConstraints=@UniqueConstraint(columnNames= {"month", "year"}))
+@Table(name="months", uniqueConstraints=@UniqueConstraint(columnNames = {"month", "year", "room_roomId"}))
+
 public class Month {
 	
 	@Id
@@ -14,8 +15,18 @@ public class Month {
 	private int year;
 	private boolean isclosed = false;
 	
+	@ManyToOne
+	@JoinColumn(name = "room_id", nullable = false)
+	private Room room;
+	
 	// getters and Setter
 	
+	public Room getRoom() {
+		return room;
+	}
+	public void setRoom(Room room) {
+		this.room = room;
+	}
 	public long getMonthId() {
 		return monthId;
 	}

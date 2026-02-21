@@ -8,7 +8,7 @@ import lombok.Setter;
 
 @Entity
 @Table(name="settlements",
-		uniqueConstraints=@UniqueConstraint(columnNames= {"user_user_id", "month_month_id"}))
+		uniqueConstraints=@UniqueConstraint(columnNames= {"user_id", "month_id"}))
 @Getter
 @Setter
 public class Settlement {
@@ -18,8 +18,10 @@ public class Settlement {
 	private long settlementId;
 	
 	@ManyToOne
+	@JoinColumn(name = "user_id")
 	private User user;
 	@ManyToOne
+	@JoinColumn(name = "month_id")
 	private Month month;
 	
 	private BigDecimal paidAmount;

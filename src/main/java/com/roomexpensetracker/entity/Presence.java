@@ -17,9 +17,11 @@ public class Presence {
 	private long presenceId;
 	
 	@ManyToOne
+	@JoinColumn(name = "user_id")
 	private User user;
 	
 	@ManyToOne
+	@JoinColumn(name = "month_id")
 	private Month month;
 	
 	private LocalDate absentFrom;

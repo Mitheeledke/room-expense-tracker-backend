@@ -6,6 +6,7 @@ import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 
+import com.roomexpensetracker.config.SecurityUtil;
 import com.roomexpensetracker.dto.PresenceRequestDTO;
 import com.roomexpensetracker.dto.PresenceResponseDTO;
 import com.roomexpensetracker.entity.Month;
@@ -14,7 +15,6 @@ import com.roomexpensetracker.entity.User;
 import com.roomexpensetracker.mapper.PresenceMapper;
 import com.roomexpensetracker.repository.MonthRepository;
 import com.roomexpensetracker.repository.PresenceRepository;
-import com.roomexpensetracker.repository.UserRepository;
 import com.roomexpensetracker.service.PresenceService;
 
 
@@ -22,14 +22,15 @@ import com.roomexpensetracker.service.PresenceService;
 public class PresenceServiceImpl implements PresenceService{
 	
 	private final PresenceRepository presenceRepo;
-	private final UserRepository userRepo;
+	private final SecurityUtil secUtil;
 	private final MonthRepository monthRepo;
 	
+	
 	PresenceServiceImpl(PresenceRepository presenceRepo, 
-			UserRepository userRepo, MonthRepository monthRepo){
+			SecurityUtil secUtil, MonthRepository monthRepo){
 		this.presenceRepo = presenceRepo;
 		this.monthRepo = monthRepo;
-		this.userRepo = userRepo;
+		this.secUtil = secUtil;
 	}
 	
 
@@ -43,13 +44,12 @@ public class PresenceServiceImpl implements PresenceService{
 			 throw new RuntimeException("Future Absenece not allowedd,....~");
 		}
 		
-		User user = userRepo.findById(dto.getUserId())
-				.orElseThrow(() -> new RuntimeException("User Not Found."));
+		User user = secUtil.getCurUser();
 		
 		int monthVal = dto.getAbsentFrom().getMonthValue();
 		int yearVal = dto.getAbsentFrom().getYear();
 		
-		Month month = monthRepo.findByMonthAndYear(monthVal, yearVal)
+		Month month = monthRepo.findByMonthAndYearAndRoom(monthVal, yearVal, user.getRoom())
 				.orElseThrow(() -> new RuntimeException("Month Not Found.!"));
 		
 		if(month.isIsclosed()) {
@@ -71,8 +71,9 @@ public class PresenceServiceImpl implements PresenceService{
 	public List<PresenceResponseDTO> getPresenceByMonth(LocalDate date) {
 		int monthVal = date.getMonthValue();
 		int yearVal = date.getYear();
+		User user = secUtil.getCurUser();
 		
-		Month month = monthRepo.findByMonthAndYear(monthVal, yearVal)
+		Month month = monthRepo.findByMonthAndYearAndRoom(monthVal, yearVal, user.getRoom())
 				.orElseThrow(() -> new RuntimeException("No month found.."));
 		return presenceRepo.findByMonth(month)
 				.stream()
